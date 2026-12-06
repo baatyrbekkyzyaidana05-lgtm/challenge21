@@ -169,6 +169,7 @@ const isoToday = () => { const d = new Date(); return d.getFullYear() + '-' + pa
 const parseDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const newId = () => 't' + Math.random().toString(36).slice(2, 8);
 const cfg = () => data.config || {};
+const isAdmin = () => !!(me && (cfg().admins || []).includes(me.id));
 const tasksOf = uid => Object.values(((data.tasks || {})[uid]) || cfg().tasks || {}).filter(Boolean);
 function currentDay() {
   if (!cfg().startDate) return 1;
@@ -246,7 +247,7 @@ function renderTasks() {
 
 function renderPeople() {
   const cur = currentDay();
-  const ids = Object.keys(data.members || {}).sort((a, b) => score(b) - score(a));
+  const ids = Object.keys(data.members || {}).filter(id => !(cfg().admins || []).includes(id)).sort((a, b) => score(b) - score(a));
   if (!ids.length) { document.getElementById('people').innerHTML = '<p class="note">Пока никого нет.</p>'; return; }
   let h = '';
   ids.forEach(uid => {
@@ -335,7 +336,12 @@ document.getElementById('sSave').addEventListener('click', () => {
 (async () => {
   listener = render;
   await load();
-  if (me) {
+  if (me && isAdmin()) {
+    banner('Режим администратора: вы видите отметки всех участников.');
+    document.querySelector('nav button[data-tab="today"]').style.display = 'none';
+    document.querySelector('nav button[data-tab="settings"]').style.display = 'none';
+    document.querySelector('nav button[data-tab="all"]').click();
+  } else if (me) {
     const m = (data.members || {})[me.id];
     if (!m || m.name !== me.name) save('members/' + me.id, Object.assign({}, m || {}, { name: me.name }));
   }
