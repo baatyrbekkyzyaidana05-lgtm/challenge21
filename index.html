@@ -129,6 +129,8 @@ const me = unsafe.user && initData
 
 let data = {};
 let selectedDay = null;
+let scrolledDay = null;
+let localVersion = 0;
 const openCards = new Set(me ? [me.id] : []);
 
 function banner(t) { const b = document.getElementById('banner'); b.textContent = t; b.style.display = t ? 'block' : 'none'; }
@@ -138,9 +140,11 @@ if (!me) banner('Откройте приложение в Telegram, чтобы �
 let pending = 0, listener = () => {};
 async function load() {
   if (pending) return;
+  const startedAt = localVersion;
   try {
     const r = await fetch(API_URL + '?cid=' + encodeURIComponent(CID)).then(x => x.json());
-    if (r.ok && !pending) { data = r.data || {}; listener(); }
+    // если пока шёл запрос пользователь что-то отметил — этот ответ устарел, игнорируем
+    if (r.ok && !pending && startedAt === localVersion) { data = r.data || {}; listener(); }
   } catch (e) {}
 }
 function setLocal(path, val) {
@@ -151,6 +155,7 @@ function setLocal(path, val) {
 }
 async function save(path, val) {
   if (!me) return;
+  localVersion++;
   setLocal(path, val); listener();
   pending++;
   try {
@@ -224,9 +229,16 @@ function renderDays() {
     const st = dayStatus(me.id, d);
     h += `<button class="day${d === selectedDay ? ' sel' : ''}" data-day="${d}" ${d > open ? 'disabled' : ''}>${d}<small class="${st ? 'dot-' + st : ''}"></small></button>`;
   }
+  const keep = el.scrollLeft;
   el.innerHTML = h;
   const sel = el.querySelector('.sel');
-  if (sel) sel.scrollIntoView({ inline: 'center', block: 'nearest' });
+  if (sel && scrolledDay !== selectedDay) {
+    // прокручиваем только полоску дней по горизонтали, страницу не трогаем
+    el.scrollLeft = sel.offsetLeft - el.clientWidth / 2 + sel.offsetWidth / 2;
+    scrolledDay = selectedDay;
+  } else {
+    el.scrollLeft = keep;
+  }
 }
 
 function renderTasks() {
