@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Челлендж 21 день</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg: var(--tg-theme-bg-color, #ffffff);
+  --text: var(--tg-theme-text-color, #111111);
+  --hint: var(--tg-theme-hint-color, #8a8a8e);
+  --btn: var(--tg-theme-button-color, #2f80ed);
+  --btn-text: var(--tg-theme-button-text-color, #ffffff);
+  --sec: var(--tg-theme-secondary-bg-color, #f2f2f7);
+  --ok: #34c759; --bad: #ff3b30; --part: #ffcc00; --empty: rgba(127,127,127,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{padding:16px 16px 8px}
+h1{margin:0;font-size:22px}
+.sub{color:var(--hint);font-size:13px;margin-top:2px}
+.progress{height:6px;border-radius:3px;background:var(--empty);margin-top:10px;overflow:hidden}
+.progress>div{height:100%;background:var(--btn);transition:width .3s}
+nav{display:flex;gap:6px;padding:8px 16px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:1;border:0;border-radius:10px;padding:9px 6px;background:var(--sec);color:var(--text);font-size:14px;font-weight:600}
+nav button.active{background:var(--btn);color:var(--btn-text)}
+nav button.gear{flex:0 0 44px}
+section{display:none;padding:8px 16px 32px}
+section.active{display:block}
+.days{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 40px;height:52px;border-radius:12px;border:2px solid transparent;background:var(--sec);color:var(--text);font-weight:600;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0}
+.day small{width:8px;height:8px;border-radius:50%;background:var(--empty)}
+.day.sel{border-color:var(--btn)}
+.day:disabled{opacity:.35}
+.dot-ok{background:var(--ok)!important}.dot-part{background:var(--part)!important}.dot-bad{background:var(--bad)!important}
+.card{background:var(--sec);border-radius:14px;padding:4px 0;margin-bottom:12px}
+.task{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.task+.task{border-top:1px solid var(--empty)}
+.task .name{flex:1;word-break:break-word}
+.mark{width:44px;height:44px;border-radius:12px;border:0;font-size:20px;background:var(--bg);color:var(--hint)}
+.mark.ok.on{background:var(--ok);color:#fff}
+.mark.bad.on{background:var(--bad);color:#fff}
+.note{color:var(--hint);font-size:13px;text-align:center;padding:8px}
+h3{font-size:15px;margin:18px 0 8px}
+.tablewrap{overflow-x:auto;border-radius:12px;background:var(--sec);padding:8px 0}
+table{border-collapse:separate;border-spacing:3px;font-size:12px}
+th,td{padding:0;text-align:center}
+th.n,td.n{position:sticky;left:0;background:var(--sec);text-align:left;padding:0 8px;min-width:96px;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;z-index:1}
+th{color:var(--hint);font-weight:500;height:18px}
+th.today{color:var(--btn);font-weight:700}
+td.c{width:22px;height:22px;min-width:22px;border-radius:6px;background:var(--empty);font-size:12px;color:#fff;font-weight:700}
+td.c.ok{background:var(--ok)}td.c.part{background:var(--part)}td.c.bad{background:var(--bad)}
+td.c.future{background:transparent;border:1px dashed var(--empty)}
+td.score{padding:0 8px;font-weight:700;white-space:nowrap}
+tr.me td.n{font-weight:700;color:var(--btn)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--hint);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+label{display:block;font-size:13px;color:var(--hint);margin:14px 0 6px}
+input,textarea{width:100%;border:0;border-radius:10px;padding:11px 12px;background:var(--sec);color:var(--text);font:inherit}
+textarea{min-height:140px;resize:vertical}
+.primary{width:100%;border:0;border-radius:12px;padding:13px;margin-top:16px;background:var(--btn);color:var(--btn-text);font-size:15px;font-weight:600}
+.banner{background:var(--part);color:#000;font-size:12px;padding:6px 16px;text-align:center}
+</style>
+</head>
+<body>
+<div id="demo" class="banner" style="display:none">Демо-режим: данные хранятся только на этом устройстве. Подключите Firebase (см. инструкцию).</div>
+<header>
+  <h1 id="title">Челлендж</h1>
+  <div class="sub" id="subtitle">Загрузка…</div>
+  <div class="progress"><div id="bar" style="width:0"></div></div>
+</header>
+<nav>
+  <button data-tab="today" class="active">Мои задачи</button>
+  <button data-tab="all">Общая картина</button>
+  <button data-tab="settings" class="gear">⚙︎</button>
+</nav>
+
+<section id="today" class="active">
+  <div class="days" id="days"></div>
+  <div id="tasks"></div>
+</section>
+
+<section id="all">
+  <h3 style="margin-top:4px">Все участники</h3>
+  <div class="tablewrap"><table id="grid"></table></div>
+  <div class="legend">
+    <span><i style="background:var(--ok)"></i>всё сделано</span>
+    <span><i style="background:var(--part)"></i>частично</span>
+    <span><i style="background:var(--bad)"></i>не сделано</span>
+    <span><i style="background:var(--empty)"></i>не отмечено</span>
+  </div>
+  <h3>Мой прогресс по задачам</h3>
+  <div class="tablewrap"><table id="mygrid"></table></div>
+</section>
+
+<section id="settings">
+  <label>Название челленджа</label>
+  <input id="sTitle" maxlength="60">
+  <label>Дата старта (день 1)</label>
+  <input id="sStart" type="date">
+  <label>Задачи — по одной на строку</label>
+  <textarea id="sTasks"></textarea>
+  <button class="primary" id="sSave">Сохранить</button>
+  <p class="note">Настройки общие для всех участников. Если переименовать задачу, отметки по ней обнулятся.</p>
+</section>
+
+<script>
+/* ===================== НАСТРОЙКА =====================
+   API_URL — общий бэкенд (Google Apps Script).
+   Вставьте сюда firebaseConfig из консоли Firebase.
+   Пока здесь null — приложение работает в демо-режиме. */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzFwjGg1UDUW3vVewzOmqVoZpd_95QKK007EXJ94xxcW-_Fw4oZv85nmTNj-_vZ52G6/exec';
+const FIREBASE_CONFIG = null;
+/* ===================================================== */
+
+const DAYS = 21;
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const unsafe = (tg && tg.initDataUnsafe) || {};
+const CID = String(unsafe.start_param || 'main').replace(/[.#$\[\]\/]/g, '_');
+
+function ls(k, v) {
+  try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
+}
+const me = (() => {
+  if (unsafe.user) {
+    const u = unsafe.user;
+    return { id: String(u.id), name: [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || 'Участник' };
+  }
+  let id = ls('ch21_guest');
+  if (!id) { id = 'g' + Math.random().toString(36).slice(2, 8); ls('ch21_guest', id); }
+  return { id, name: 'Гость ' + id.slice(1, 4) };
+})();
+
+let data = {};
+let selectedDay = null;
+let store;
+
+/* ---------- хранилище ---------- */
+function setLocal(obj, path, val) {
+  const parts = path.split('/');
+  let o = obj;
+  for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = o[parts[i]] || {};
+  const last = parts[parts.length - 1];
+  if (val === null) delete o[last]; else o[last] = val;
+}
+async function initStore() {
+  if (API_URL) {
+    let cache = {}, listener = () => {}, pending = 0;
+    const load = async () => {
+      if (pending) return;
+      try {
+        const r = await fetch(API_URL + '?cid=' + encodeURIComponent(CID)).then(x => x.json());
+        if (r.ok && !pending) { cache = r.data || {}; listener(JSON.parse(JSON.stringify(cache))); }
+      } catch (e) {}
+    };
+    store = {
+      async subscribe(cb) { listener = cb; await load(); setInterval(load, 5000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); }); },
+      async set(path, val) {
+        setLocal(cache, path, val);
+        listener(JSON.parse(JSON.stringify(cache)));
+        pending++;
+        try {
+          await fetch(API_URL + '?action=set&cid=' + encodeURIComponent(CID) + '&path=' + encodeURIComponent(path) + '&value=' + encodeURIComponent(val === null ? 'null' : JSON.stringify(val)));
+        } catch (e) {} finally { pending--; }
+      }
+    };
+    return;
+  }
+  if (FIREBASE_CONFIG) {
+    const appMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    const dbMod = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
+    const db = dbMod.getDatabase(appMod.initializeApp(FIREBASE_CONFIG));
+    const base = 'challenges/' + CID;
+    store = {
+      subscribe(cb) { dbMod.onValue(dbMod.ref(db, base), s => cb(s.val() || {})); },
+      set(path, val) { return dbMod.set(dbMod.ref(db, base + '/' + path), val); }
+    };
+  } else {
+    document.getElementById('demo').style.display = 'block';
+    const KEY = 'ch21_' + CID;
+    let local = {};
+    try { local = JSON.parse(ls(KEY) || '{}'); } catch (e) {}
+    let listener = () => {};
+    store = {
+      subscribe(cb) { listener = cb; cb(JSON.parse(JSON.stringify(local))); },
+      set(path, val) {
+        const parts = path.split('/');
+        let o = local;
+        for (let i = 0; i < parts.length - 1; i++) o = o[parts[i]] = o[parts[i]] || {};
+        const last = parts[parts.length - 1];
+        if (val === null) delete o[last]; else o[last] = val;
+        ls(KEY, JSON.stringify(local));
+        listener(JSON.parse(JSON.stringify(local)));
+      }
+    };
+  }
+}
+
+/* ---------- утилиты ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const isoToday = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const parseDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const newId = () => 't' + Math.random().toString(36).slice(2, 8);
+const cfg = () => data.config || {};
+const tasks = () => Object.values(cfg().tasks || {}).filter(Boolean);
+function currentDay() {
+  if (!cfg().startDate) return 1;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  return Math.round((t - parseDate(cfg().startDate)) / 864e5) + 1;
+}
+const lastOpenDay = () => Math.min(currentDay(), DAYS);
+const mark = (uid, day, tid) => (((data.marks || {})[uid] || {})[day] || {})[tid] || 0;
+function dayStatus(uid, day) {
+  const ts = tasks(); if (!ts.length) return '';
+  let ok = 0, bad = 0;
+  ts.forEach(t => { const m = mark(uid, day, t.id); if (m === 1) ok++; else if (m === -1) bad++; });
+  if (ok === ts.length) return 'ok';
+  if (ok > 0) return 'part';
+  if (bad > 0) return 'bad';
+  return '';
+}
+function score(uid) {
+  const ts = tasks(); const days = lastOpenDay();
+  if (!ts.length || days < 1) return 0;
+  let ok = 0;
+  for (let d = 1; d <= days; d++) ts.forEach(t => { if (mark(uid, d, t.id) === 1) ok++; });
+  return Math.round(ok / (ts.length * days) * 100);
+}
+const haptic = () => { try { tg && tg.HapticFeedback.impactOccurred('light'); } catch (e) {} };
+
+/* ---------- отрисовка ---------- */
+function render() {
+  const c = cfg(); const cur = currentDay();
+  document.getElementById('title').textContent = c.title || 'Челлендж 21 день';
+  let sub;
+  if (cur < 1) sub = 'Старт через ' + (1 - cur) + ' дн. · ' + parseDate(c.startDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  else if (cur > DAYS) sub = 'Челлендж завершён 🎉';
+  else sub = 'День ' + cur + ' из ' + DAYS;
+  const members = Object.keys(data.members || {}).length;
+  document.getElementById('subtitle').textContent = sub + ' · участников: ' + members;
+  document.getElementById('bar').style.width = Math.max(0, Math.min(cur, DAYS)) / DAYS * 100 + '%';
+
+  if (selectedDay === null || selectedDay > lastOpenDay()) selectedDay = Math.max(1, lastOpenDay());
+  renderDays(); renderTasks(); renderGrid(); renderMyGrid();
+}
+
+function renderDays() {
+  const open = lastOpenDay();
+  let h = '';
+  for (let d = 1; d <= DAYS; d++) {
+    const st = dayStatus(me.id, d);
+    h += `<button class="day${d === selectedDay ? ' sel' : ''}" data-day="${d}" ${d > open ? 'disabled' : ''}>${d}<small class="${st ? 'dot-' + st : ''}"></small></button>`;
+  }
+  const el = document.getElementById('days');
+  el.innerHTML = h;
+  const sel = el.querySelector('.sel');
+  if (sel) sel.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+
+function renderTasks() {
+  const el = document.getElementById('tasks');
+  const ts = tasks();
+  if (currentDay() < 1) { el.innerHTML = '<p class="note">Челлендж ещё не начался. Отмечать задачи можно со дня старта.</p>'; return; }
+  if (!ts.length) { el.innerHTML = '<p class="note">Задач пока нет — добавьте их в настройках ⚙︎</p>'; return; }
+  let h = `<h3 style="margin-top:0">День ${selectedDay}${selectedDay === currentDay() ? ' · сегодня' : ''}</h3><div class="card">`;
+  ts.forEach(t => {
+    const m = mark(me.id, selectedDay, t.id);
+    h += `<div class="task"><div class="name">${esc(t.name)}</div>
+      <button class="mark ok${m === 1 ? ' on' : ''}" data-t="${t.id}" data-v="1">✓</button>
+      <button class="mark bad${m === -1 ? ' on' : ''}" data-t="${t.id}" data-v="-1">✕</button></div>`;
+  });
+  h += '</div>';
+  el.innerHTML = h;
+}
+
+function renderGrid() {
+  const cur = currentDay();
+  const ids = Object.keys(data.members || {}).sort((a, b) => score(b) - score(a));
+  let h = '<tr><th class="n"></th>';
+  for (let d = 1; d <= DAYS; d++) h += `<th class="${d === cur ? 'today' : ''}">${d}</th>`;
+  h += '<th>%</th></tr>';
+  ids.forEach(uid => {
+    const m = data.members[uid];
+    h += `<tr class="${uid === me.id ? 'me' : ''}"><td class="n">${esc(m.name || 'Участник')}</td>`;
+    for (let d = 1; d <= DAYS; d++) {
+      const st = d > cur ? 'future' : dayStatus(uid, d);
+      h += `<td class="c ${st}"></td>`;
+    }
+    h += `<td class="score">${score(uid)}%</td></tr>`;
+  });
+  document.getElementById('grid').innerHTML = h;
+}
+
+function renderMyGrid() {
+  const cur = currentDay();
+  let h = '<tr><th class="n"></th>';
+  for (let d = 1; d <= DAYS; d++) h += `<th class="${d === cur ? 'today' : ''}">${d}</th>`;
+  h += '</tr>';
+  tasks().forEach(t => {
+    h += `<tr><td class="n">${esc(t.name)}</td>`;
+    for (let d = 1; d <= DAYS; d++) {
+      const m = mark(me.id, d, t.id);
+      const cls = d > cur ? 'future' : m === 1 ? 'ok' : m === -1 ? 'bad' : '';
+      h += `<td class="c ${cls}">${m === 1 ? '✓' : m === -1 ? '✕' : ''}</td>`;
+    }
+    h += '</tr>';
+  });
+  document.getElementById('mygrid').innerHTML = h;
+}
+
+function fillSettings() {
+  const c = cfg();
+  document.getElementById('sTitle').value = c.title || '';
+  document.getElementById('sStart').value = c.startDate || isoToday();
+  document.getElementById('sTasks').value = tasks().map(t => t.name).join('\n');
+}
+
+/* ---------- события ---------- */
+document.querySelector('nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('active', s.id === b.dataset.tab));
+  if (b.dataset.tab === 'settings') fillSettings();
+  haptic();
+});
+document.getElementById('days').addEventListener('click', e => {
+  const b = e.target.closest('.day'); if (!b || b.disabled) return;
+  selectedDay = Number(b.dataset.day); haptic(); render();
+});
+document.getElementById('tasks').addEventListener('click', e => {
+  const b = e.target.closest('.mark'); if (!b) return;
+  const v = Number(b.dataset.v);
+  const cur = mark(me.id, selectedDay, b.dataset.t);
+  store.set(`marks/${me.id}/${selectedDay}/${b.dataset.t}`, cur === v ? null : v);
+  haptic();
+});
+document.getElementById('sSave').addEventListener('click', () => {
+  const old = tasks();
+  const names = document.getElementById('sTasks').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const newTasks = names.map(name => old.find(t => t.name === name) || { id: newId(), name });
+  store.set('config', {
+    title: document.getElementById('sTitle').value.trim() || 'Челлендж 21 день',
+    startDate: document.getElementById('sStart').value || isoToday(),
+    tasks: newTasks
+  });
+  try { tg && tg.HapticFeedback.notificationOccurred('success'); } catch (e) {}
+  document.querySelector('nav button[data-tab="today"]').click();
+});
+
+/* ---------- старт ---------- */
+(async () => {
+  try { await initStore(); }
+  catch (e) { document.getElementById('subtitle').textContent = 'Ошибка подключения к базе: ' + e.message; return; }
+  let first = true;
+  store.subscribe(val => {
+    data = val || {};
+    if (first) {
+      first = false;
+      if (!data.config) {
+        store.set('config', {
+          title: 'Челлендж 21 день',
+          startDate: isoToday(),
+          tasks: [{ id: newId(), name: 'Зарядка' }, { id: newId(), name: 'Чтение 20 минут' }, { id: newId(), name: 'Без сладкого' }]
+        });
+      }
+      const m = (data.members || {})[me.id];
+      if (!m || m.name !== me.name) store.set('members/' + me.id, { name: me.name });
+    }
+    render();
+  });
+})();
+</script>
+</body>
+</html>
